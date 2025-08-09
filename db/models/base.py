@@ -1,6 +1,9 @@
+from sqlalchemy import MetaData
 from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import DeclarativeMeta
 
-Base = declarative_base()
+# Base para os modelos do Admin DB
+AdminBase: DeclarativeMeta = declarative_base(metadata=MetaData())
 
-from .user import *
-from .admin import *
+# Base para os modelos do User DB
+UserBase: DeclarativeMeta = declarative_base(metadata=MetaData())

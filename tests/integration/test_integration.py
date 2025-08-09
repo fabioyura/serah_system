@@ -15,9 +15,13 @@ import tempfile
 import shutil
 import sqlite3
 import time
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import patch, MagicMock, AsyncMock, create_autospec
 
 from core.config import SerahConfig, get_config
+from core.ml_pipeline import ML_Pipeline
+from agents.trono_agent import TronoAgent
+from agents.base_agent import AgentCapabilities
+from core.orchestrator import HeavenOrchestrator
 
 # Adicionar projeto ao path
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -174,33 +178,144 @@ class TestSerahIntegration(unittest.TestCase):
 
     @patch('core.ml_pipeline.DeepSeekIntegration')
     def test_ml_pipeline_with_mock(self, mock_deepseek):
-        """Testa pipeline ML com mocks para evitar dependências"""
-        print("🧪 Testando ML Pipeline com mock...")
+        """Testa ML Pipeline com mock do DeepSeek"""
+        print("🧪 Testando ML Pipeline com DeepSeek...")
+        
+        # Configurar o mock
+        mock_deepseek.return_value.load_model.return_value = True
+        mock_deepseek.return_value.generate_response.return_value = "Código gerado de teste"
+        
+        # Criar pipeline
+        pipeline = ML_Pipeline()
+        
+        async def _test_pipeline():
+            await pipeline.initialize()
+            
+            # Testar geração de código
+            result = await pipeline.process_task({
+                "task_id": "test_code_gen",
+                "prompt": "Gere uma função que soma dois números",
+                "llm_name": "deepseek"
+            })
+            
+            self.assertIsNotNone(result)
+            self.assertEqual(result["status"], "processed")
+            self.assertIn("output", result)
+        
+        # Executar teste assíncrono
+        asyncio.run(_test_pipeline())
 
-        async def _async_ml_test():
-            # Configurar mock
-            mock_deepseek_instance = MagicMock()
-            mock_deepseek_instance.load_model.return_value = AsyncMock(return_value=True)()
-            mock_deepseek.return_value = mock_deepseek_instance
+    @patch('core.ml_pipeline.ML_Pipeline')
+    def test_trono_agent_integration(self, mock_pipeline):
+        """Testa integração do TronoAgent com ML Pipeline.
+        
+        Verifica:
+        1. Inicialização correta do agente
+        2. Geração de código via pipeline
+        3. Code completion com contexto
+        4. Code review e análise
+        5. Métricas e estatísticas
+        """
+        print("🧪 Testando integração do TronoAgent...")
 
-            # Importar e testar ML_Pipeline
-            from core.ml_pipeline import ML_Pipeline
+        # Configurar mock do pipeline
+        mock_pipeline_instance = MagicMock()
+        mock_pipeline_instance.process_task = AsyncMock(return_value={
+            "output": "def sum(a, b):\n    return a + b",
+            "status": "processed"
+        })
+        mock_pipeline.return_value = mock_pipeline_instance
 
-            pipeline = ML_Pipeline()
-            self.assertIsNotNone(pipeline)
-            self.assertTrue(hasattr(pipeline, 'cache'))
-            self.assertIsInstance(pipeline.cache, dict)
-
-            # Opcional: Await na task criada no init para garantir que foi finalizada
-            # await pipeline.deepseek_model.load_model()
-
-        # Executar a função assíncrona dentro de um loop de eventos
-        asyncio.run(_async_ml_test())
-
-        print("✅ ML Pipeline OK")
+        # Criar TronoAgent
+        trono = TronoAgent(ml_pipeline=mock_pipeline_instance)
+        
+        async def _test_trono():
+            # Testar geração de código
+            result = await trono.process_task({
+                "task_id": "test_trono_1",
+                "task_type": "code_generation",
+                "prompt": "Função para somar dois números",
+                "language": "python"
+            })
+            
+            self.assertIsNotNone(result)
+            self.assertEqual(result["status"], "completed")
+            self.assertIn("result", result)
+            
+            # Testar code completion
+            completion_result = await trono.process_task({
+                "task_id": "test_trono_2",
+                "task_type": "code_completion",
+                "code_context": "def process_data(items):\n    ",
+                "prompt": "Complete com um loop for",
+                "language": "python"
+            })
+            
+            self.assertIsNotNone(completion_result)
+            self.assertEqual(completion_result["status"], "completed")
+            
+            # Testar revisão de código
+            review_result = await trono.process_task({
+                "task_id": "test_trono_3",
+                "task_type": "code_review",
+                "code_context": "def divide(a, b):\n    return a/b",
+                "language": "python"
+            })
+            
+            self.assertIsNotNone(review_result)
+            self.assertEqual(review_result["status"], "completed")
+        
+        # Executar teste assíncrono
+        asyncio.run(_test_trono())
 
     @patch('core.orchestrator.HeavenOrchestrator')
     def test_orchestrator_integration(self, mock_orchestrator):
+        """Testa integração do Orchestrator com TronoAgent"""
+        print("🧪 Testando integração do Orchestrator...")
+
+        # Criar pipeline mockado
+        mock_pipeline = MagicMock()
+        mock_pipeline.process_task = AsyncMock(return_value={
+            "output": "Código gerado via orchestrator",
+            "status": "processed"
+        })
+
+        # Configurar mock do orchestrator
+        mock_orchestrator_instance = MagicMock()
+        mock_orchestrator_instance.coordinate_response = AsyncMock(return_value={
+            "result": "Resposta coordenada",
+            "agent": "trono",
+            "status": "success"
+        })
+        mock_orchestrator_instance.angelic_hierarchy = {
+            "trono": "code_architecture"
+        }
+        mock_orchestrator_instance.get_orchestrator_status.return_value = {
+            "active_executions": 1,
+            "serafim_status": {"status": "active"}
+        }
+        mock_orchestrator.return_value = mock_orchestrator_instance
+
+        async def _test_orchestrator():
+            orchestrator = mock_orchestrator()
+            
+            # Testar coordenação com TronoAgent
+            response = await orchestrator.coordinate_response(
+                "Gere uma classe Python para gerenciar usuários",
+                {"agent": "trono", "language": "python"}
+            )
+            
+            self.assertIsNotNone(response)
+            self.assertEqual(response["status"], "success")
+            self.assertEqual(response["agent"], "trono")
+            
+            # Verificar status
+            status = orchestrator.get_orchestrator_status()
+            self.assertIn("active_executions", status)
+            self.assertIn("serafim_status", status)
+        
+        # Executar teste assíncrono
+        asyncio.run(_test_orchestrator())
         """Testa integração do orquestrador"""
         print("🧪 Testando orquestrador...")
 

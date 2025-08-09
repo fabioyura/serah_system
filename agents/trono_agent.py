@@ -12,12 +12,18 @@ logger.add("../logs/serah_system.log", rotation="10 MB", compression="zip", leve
 class TronoAgent(BaseAgent):
     """Trono - Arquiteto de Código e Especialista em Desenvolvimento
     
-    Este agente é responsável por:
+    Este agente é responsável por tarefas de código usando o modelo DeepSeek:
     - Arquitetura de software e design patterns
     - Análise e refatoração de código
     - Geração de código baseado em descrições
     - Sugestões de completions (similar ao GitHub Copilot)
     - Documentação técnica e boas práticas
+    - Otimização e melhoria de código
+    - Revisão e análise de qualidade
+    - Integração com sistemas existentes
+    
+    Utiliza o modelo DeepSeek Coder para todas as tarefas de código,
+    aproveitando suas capacidades avançadas de programação.
     - Integração com ferramentas de desenvolvimento
     """
     
@@ -39,13 +45,15 @@ class TronoAgent(BaseAgent):
         
         # Configurar o ML Pipeline
         self.ml_pipeline = ml_pipeline
+        self.name = name  # Garantir que o nome está definido
         
-        logger.info(f"🏗️ {self.name} inicializado - Arquiteto de Código e Especialista em Desenvolvimento")
+        logger.info(f"🏗️ {self.name} inicializado - Arquiteto de Código")
         
         # Configurações específicas para tarefas de código
         self.supported_languages = [
-            "python", "javascript", "typescript", "java", "c", "cpp", "csharp", 
-            "go", "rust", "php", "ruby", "swift", "kotlin", "sql", "html", "css"
+            "python", "javascript", "typescript", "java", "c", "cpp",
+            "csharp", "go", "rust", "php", "ruby", "swift",
+            "kotlin", "sql", "html", "css"
         ]
         
         # Métricas específicas para tarefas de código
@@ -67,10 +75,19 @@ class TronoAgent(BaseAgent):
         
         # Biblioteca de design patterns
         self.design_patterns = {
-            "creational": ["Factory", "Abstract Factory", "Builder", "Prototype", "Singleton"],
-            "structural": ["Adapter", "Bridge", "Composite", "Decorator", "Facade", "Flyweight", "Proxy"],
-            "behavioral": ["Chain of Responsibility", "Command", "Interpreter", "Iterator", "Mediator", 
-                          "Memento", "Observer", "State", "Strategy", "Template Method", "Visitor"]
+            "creational": [
+                "Factory", "Abstract Factory", "Builder", 
+                "Prototype", "Singleton"
+            ],
+            "structural": [
+                "Adapter", "Bridge", "Composite", "Decorator",
+                "Facade", "Flyweight", "Proxy"
+            ],
+            "behavioral": [
+                "Chain of Responsibility", "Command", "Interpreter",
+                "Iterator", "Mediator", "Memento", "Observer", 
+                "State", "Strategy", "Template Method", "Visitor"
+            ]
         }
 
     async def process_task(self, task_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -81,25 +98,35 @@ class TronoAgent(BaseAgent):
         code_context = task_data.get("code_context", "")
         language = task_data.get("language", "python")
         
-        logger.info(f"TronoAgent processando tarefa {task_id}: {task_type} em {language}")
+        logger.info(
+            f"Trono processando: {task_type} ({task_id}) em {language}"
+        )
         
         try:
-            # Determinar qual função específica chamar com base no tipo de tarefa
+            # Executar tarefa específica
             result = None
             
-            # Tarefas específicas de arquitetura
+            # Tarefas de arquitetura
             if task_type == "architecture_review":
-                result = await self._review_architecture(code_context, language)
+                result = await self._review_architecture(
+                    code_context,
+                    language
+                )
                 self.architecture_metrics["architecture_reviews"] += 1
             
             elif task_type == "apply_design_pattern":
-                result = await self._apply_design_pattern(code_context, 
-                                                      task_data.get("pattern", ""),
-                                                      language)
+                result = await self._apply_design_pattern(
+                    code_context,
+                    task_data.get("pattern", ""),
+                    language
+                )
                 self.architecture_metrics["design_patterns_applied"] += 1
             
             elif task_type == "generate_documentation":
-                result = await self._generate_documentation(code_context, language)
+                result = await self._generate_documentation(
+                    code_context,
+                    language
+                )
                 self.architecture_metrics["documentation_generated"] += 1
             
             elif task_type == "optimize_code":
@@ -112,19 +139,33 @@ class TronoAgent(BaseAgent):
                 self.code_metrics["code_generations"] += 1
             
             elif task_type == "code_completion":
-                result = await self._complete_code(code_context, prompt, language)
+                result = await self._complete_code(
+                    code_context,
+                    prompt,
+                    language
+                )
                 self.code_metrics["code_completions"] += 1
             
             elif task_type == "code_review":
-                result = await self._review_code(code_context, language)
+                result = await self._review_code(
+                    code_context,
+                    language
+                )
                 self.code_metrics["code_reviews"] += 1
             
             elif task_type == "code_refactoring":
-                result = await self._refactor_code(code_context, prompt, language)
+                result = await self._refactor_code(
+                    code_context,
+                    prompt,
+                    language
+                )
                 self.code_metrics["code_refactorings"] += 1
             
             elif task_type == "code_explanation":
-                result = await self._explain_code(code_context, language)
+                result = await self._explain_code(
+                    code_context,
+                    language
+                )
                 self.code_metrics["code_explanations"] += 1
             
             else:
@@ -149,28 +190,34 @@ class TronoAgent(BaseAgent):
                 "success": True
             })
             
-            logger.info(f"TronoAgent concluiu a tarefa {task_id}.")
+            logger.info(f"Trono: Tarefa {task_id} concluída")
             return response
             
         except Exception as e:
-            logger.error(f"Erro no TronoAgent ao processar tarefa {task_id}: {e}")
+            err_msg = f"Erro ao processar tarefa {task_id}: {e}"
+            logger.error(err_msg)
+            
             await self.update_stats(False)
             await self.add_learning_entry({
-                "task_id": task_id, 
-                "type": task_type, 
+                "task_id": task_id,
+                "type": task_type,
                 "language": language,
-                "success": False, 
+                "success": False,
                 "error": str(e)
             })
             
             return {
-                "task_id": task_id, 
-                "agent": self.name, 
-                "status": "failed", 
+                "task_id": task_id,
+                "agent": self.name,
+                "status": "failed",
                 "error": str(e)
             }
 
-    async def _generate_code(self, prompt: str, language: str) -> Dict[str, Any]:
+    async def _generate_code(
+        self,
+        prompt: str,
+        language: str
+    ) -> Dict[str, Any]:
         """Gera código com base em uma descrição."""
         if not self.ml_pipeline:
             # Simulação se não houver pipeline ML
@@ -223,14 +270,25 @@ class TronoAgent(BaseAgent):
             "explanation": explanation
         }
 
-    async def _complete_code(self, code_context: str, prompt: str, language: str) -> Dict[str, Any]:
+    async def _complete_code(
+        self,
+        code_context: str,
+        prompt: str,
+        language: str
+    ) -> Dict[str, Any]:
         """Completa código existente (similar ao GitHub Copilot)."""
         if not self.ml_pipeline:
             # Simulação se não houver pipeline ML
             await asyncio.sleep(0.5)
             return {
-                "completion": "    # Código completado\n    return result",
-                "alternatives": ["    # Alternativa 1\n    return value", "    # Alternativa 2\n    return None"]
+                "completion": (
+                    "    # Código completado\n"
+                    "    return result"
+                ),
+                "alternatives": [
+                    "    # Alternativa 1\n    return value",
+                    "    # Alternativa 2\n    return None"
+                ]
             }
         
         # Formatar o prompt para o modelo DeepSeek
@@ -381,7 +439,11 @@ class TronoAgent(BaseAgent):
             "full_response": response_text
         }
 
-    async def _explain_code(self, code: str, language: str) -> Dict[str, Any]:
+    async def _explain_code(
+        self,
+        code: str,
+        language: str
+    ) -> Dict[str, Any]:
         """Explica o funcionamento de um código."""
         if not self.ml_pipeline:
             # Simulação se não houver pipeline ML

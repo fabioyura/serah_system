@@ -16,11 +16,12 @@
           self.user_db = None   # user_knowledge.db
           self.chroma_client = None
   ```
-- [ ] Implementar migrations usando os schemas de `DATA_SCHEMA.md`:
-  - [ ] Admin DB migrations
-  - [ ] User DB migrations
+- [x] Implementar migrations usando os schemas de `DATA_SCHEMA.md`:
+  - [x] Configuração do sistema de migrations
+  - [x] Estrutura base para Admin e User DB
   - [ ] ChromaDB collections
 - [x] Implementar health checks para cada DB
+- [x] Criar modelos SQLAlchemy para Admin e User DB
 
 ✅ Criada estrutura base de diretórios
 ✅ Implementado DatabaseManager com Singleton
@@ -115,7 +116,10 @@
 - [ ] Implementar circuit breaker pattern
 
 ### 6. Integração com Agentes (Alta Prioridade)
-- [ ] Criar camada de abstração para acesso dos agentes aos DBs
+- [x] Criar camada de abstração para acesso dos agentes aos DBs
+  - [x] AdminRepository para Serafim e AgentManager
+  - [x] UserRepository para Querubim e outros agentes
+  - [x] ChromaRepository para busca semântica
 - [ ] Implementar sistema de permissões por agente
 - [ ] Adicionar rate limiting
 - [ ] Desenvolver sistema de logging específico
