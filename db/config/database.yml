@@ -1,0 +1,27 @@
+databases:
+  admin_db:
+    url: "sqlite+aiosqlite:///serah_system.db"
+    echo: true
+    pool_size: 5
+    max_overflow: 10
+
+  user_db:
+    url: "sqlite+aiosqlite:///user_knowledge.db"
+    echo: true
+    pool_size: 5
+    max_overflow: 10
+
+  chroma_db:
+    persist_directory: "./chroma_storage"
+    collection_names:
+      - system_performance_vectors
+      - orchestration_patterns
+      - personal_knowledge_vectors
+      - conversation_context
+
+migrations:
+  version_locations:
+    - "migrations/versions/admin"
+    - "migrations/versions/user"
+  script_location: "migrations"
+  revision_environment: false

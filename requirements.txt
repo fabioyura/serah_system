@@ -1,0 +1,13 @@
+transformers
+torch
+scikit-learn
+chromadb
+fastapi
+uvicorn
+python-multipart
+loguru
+pytest-asyncio
+openai
+python-dotenv
+
+

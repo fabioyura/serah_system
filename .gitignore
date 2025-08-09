@@ -1,0 +1,32 @@
+# IDEs and editors
+.idea/
+.vscode/
+
+# Environment variables
+.env
+
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Testing
+.pytest_cache/
+
+# Databases
+*.db
+
+# Archives
+*.rar
+
+# Logs
+logs/
+*.log
+
+# Local LLM files
+local-llm/
